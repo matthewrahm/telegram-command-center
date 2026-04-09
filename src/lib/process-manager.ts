@@ -1,5 +1,7 @@
 import { safeExec } from "./shell.js";
 
+const PM2 = "/opt/homebrew/bin/pm2";
+
 export interface ServiceInfo {
   name: string;
   status: string;
@@ -10,14 +12,17 @@ export interface ServiceInfo {
 }
 
 export async function listServices(): Promise<ServiceInfo[]> {
-  const result = await safeExec("pm2", ["jlist"], { timeout: 10_000 });
+  const result = await safeExec(PM2, ["jlist"], { timeout: 10_000 });
 
   if (result.exitCode !== 0) {
     throw new Error(`PM2 error: ${result.stderr}`);
   }
 
   try {
-    const processes = JSON.parse(result.stdout);
+    // pm2 jlist may include non-JSON preamble — find the JSON array
+    const jsonStart = result.stdout.indexOf("[");
+    const jsonStr = jsonStart >= 0 ? result.stdout.slice(jsonStart) : result.stdout;
+    const processes = JSON.parse(jsonStr);
     return processes.map((p: Record<string, unknown>) => {
       const env = p.pm2_env as Record<string, unknown>;
       const monit = p.monit as Record<string, number>;
@@ -37,12 +42,12 @@ export async function listServices(): Promise<ServiceInfo[]> {
       };
     });
   } catch {
-    throw new Error("Failed to parse PM2 output");
+    throw new Error(`Failed to parse PM2 output: ${result.stdout.slice(0, 200)}`);
   }
 }
 
 export async function restartService(name: string): Promise<string> {
-  const result = await safeExec("pm2", ["restart", name], { timeout: 15_000 });
+  const result = await safeExec(PM2, ["restart", name], { timeout: 15_000 });
 
   if (result.exitCode !== 0) {
     throw new Error(`Failed to restart ${name}: ${result.stderr}`);
@@ -55,7 +60,7 @@ export async function getServiceLogs(
   name: string,
   lines: number
 ): Promise<string> {
-  const result = await safeExec("pm2", ["logs", name, "--nostream", "--lines", String(lines)], {
+  const result = await safeExec(PM2, ["logs", name, "--nostream", "--lines", String(lines)], {
     timeout: 10_000,
   });
 
@@ -64,7 +69,7 @@ export async function getServiceLogs(
 }
 
 export async function stopService(name: string): Promise<string> {
-  const result = await safeExec("pm2", ["stop", name], { timeout: 15_000 });
+  const result = await safeExec(PM2, ["stop", name], { timeout: 15_000 });
 
   if (result.exitCode !== 0) {
     throw new Error(`Failed to stop ${name}: ${result.stderr}`);
