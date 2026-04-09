@@ -1,22 +1,20 @@
 # Telegram Command Center Configuration
 
-# Telegram user IDs allowed to use the bot (find yours via @userinfobot)
+# Telegram user IDs allowed to use the bot
 allowed_users:
-  - 123456789
+  - 5866446179
 
 # Services managed by PM2
 services:
-  # - name: ronin-scanner
-  #   description: PumpFun token scanner
-  # - name: ronin-analyst
-  #   description: AI analysis layer
+  - name: command-center
+    description: Telegram Command Center bot
 
 # Repositories available for pull/deploy
 repos:
-  # - name: ronin
-  #   path: /Users/ramen/zanmu-workspace/projects/ronin
-  #   service: ronin-scanner
-  #   build_command: npm run build
+  - name: command-center
+    path: /Users/ramen/projects/telegram-command-center
+    service: command-center
+    build_command: npm run build
 
 # Number of log lines to show by default
 log_lines: 30
